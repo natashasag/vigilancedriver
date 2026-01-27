@@ -3,13 +3,23 @@ import { useRef, useCallback, useEffect } from 'react';
 export const useAlertSound = () => {
   const audioContextRef = useRef<AudioContext | null>(null);
   const isPlayingRef = useRef(false);
-  const oscillatorRef = useRef<OscillatorNode | null>(null);
-  const gainNodeRef = useRef<GainNode | null>(null);
+  const intervalRef = useRef<NodeJS.Timeout | null>(null);
+
+  const initAudioContext = useCallback(() => {
+    if (!audioContextRef.current) {
+      audioContextRef.current = new (window.AudioContext || (window as any).webkitAudioContext)();
+    }
+    // Resume if suspended (browser autoplay policy)
+    if (audioContextRef.current.state === 'suspended') {
+      audioContextRef.current.resume();
+    }
+    return audioContextRef.current;
+  }, []);
 
   useEffect(() => {
     return () => {
-      if (oscillatorRef.current) {
-        oscillatorRef.current.stop();
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current);
       }
       if (audioContextRef.current) {
         audioContextRef.current.close();
@@ -17,60 +27,55 @@ export const useAlertSound = () => {
     };
   }, []);
 
-  const playAlert = useCallback(() => {
-    if (isPlayingRef.current) return;
-
+  const playBeep = useCallback(() => {
     try {
-      if (!audioContextRef.current) {
-        audioContextRef.current = new (window.AudioContext || (window as any).webkitAudioContext)();
-      }
-
-      const ctx = audioContextRef.current;
+      const ctx = initAudioContext();
       
-      // Create oscillator for beeping sound
       const oscillator = ctx.createOscillator();
       const gainNode = ctx.createGain();
       
       oscillator.connect(gainNode);
       gainNode.connect(ctx.destination);
       
-      oscillator.type = 'sine';
-      oscillator.frequency.setValueAtTime(880, ctx.currentTime); // A5 note
+      oscillator.type = 'square'; // Harsher, more alerting sound
+      oscillator.frequency.setValueAtTime(800, ctx.currentTime);
       
-      // Beeping pattern
-      gainNode.gain.setValueAtTime(0, ctx.currentTime);
-      
-      for (let i = 0; i < 5; i++) {
-        const startTime = ctx.currentTime + i * 0.3;
-        gainNode.gain.setValueAtTime(0.3, startTime);
-        gainNode.gain.setValueAtTime(0, startTime + 0.15);
-      }
+      gainNode.gain.setValueAtTime(0.5, ctx.currentTime);
+      gainNode.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.2);
       
       oscillator.start(ctx.currentTime);
-      oscillator.stop(ctx.currentTime + 1.5);
-      
-      oscillatorRef.current = oscillator;
-      gainNodeRef.current = gainNode;
-      isPlayingRef.current = true;
-      
-      oscillator.onended = () => {
-        isPlayingRef.current = false;
-      };
+      oscillator.stop(ctx.currentTime + 0.2);
     } catch (error) {
-      console.error('Failed to play alert sound:', error);
+      console.error('Failed to play beep:', error);
     }
-  }, []);
+  }, [initAudioContext]);
+
+  const playAlert = useCallback(() => {
+    if (isPlayingRef.current) return;
+    
+    isPlayingRef.current = true;
+    
+    // Play immediately
+    playBeep();
+    
+    // Then repeat every 400ms for continuous alarm
+    intervalRef.current = setInterval(() => {
+      playBeep();
+    }, 400);
+  }, [playBeep]);
 
   const stopAlert = useCallback(() => {
-    if (oscillatorRef.current && isPlayingRef.current) {
-      try {
-        oscillatorRef.current.stop();
-      } catch (e) {
-        // Oscillator might already be stopped
-      }
-      isPlayingRef.current = false;
+    if (intervalRef.current) {
+      clearInterval(intervalRef.current);
+      intervalRef.current = null;
     }
+    isPlayingRef.current = false;
   }, []);
 
-  return { playAlert, stopAlert };
+  // Initialize audio context on first user interaction
+  const enableAudio = useCallback(() => {
+    initAudioContext();
+  }, [initAudioContext]);
+
+  return { playAlert, stopAlert, enableAudio };
 };
