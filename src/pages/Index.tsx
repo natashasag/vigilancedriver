@@ -25,7 +25,7 @@ const Index = () => {
   } = useFaceDetection();
 
   const { isActive, error, startWebcam, stopWebcam } = useWebcam();
-  const { playAlert, stopAlert } = useAlertSound();
+  const { playAlert, stopAlert, enableAudio } = useAlertSound();
   const { sessionId, totalAlerts, startSession, endSession, logEvent } = useDetectionSession();
 
   const earValuesRef = useRef<number[]>([]);
@@ -74,6 +74,9 @@ const Index = () => {
   const handleStart = useCallback(async () => {
     if (!videoRef.current || !canvasRef.current) return;
     
+    // Enable audio on user interaction (required by browsers)
+    enableAudio();
+    
     await startWebcam(videoRef.current);
     await startSession();
     earValuesRef.current = [];
@@ -84,7 +87,7 @@ const Index = () => {
         startDetection(videoRef.current, canvasRef.current);
       }
     }, 500);
-  }, [startWebcam, startSession, startDetection, resetCounters]);
+  }, [startWebcam, startSession, startDetection, resetCounters, enableAudio]);
 
   const handleStop = useCallback(() => {
     stopDetection();
