@@ -57,32 +57,202 @@ export type Database = {
         Row: {
           average_ear: number | null
           created_at: string
+          drowsiness_score: number | null
           end_time: string | null
+          head_pose_alerts: number | null
           id: string
           is_active: boolean | null
           max_severity: Database["public"]["Enums"]["alert_severity"] | null
+          micro_sleep_count: number | null
           start_time: string
           total_alerts: number | null
+          user_id: string | null
         }
         Insert: {
           average_ear?: number | null
           created_at?: string
+          drowsiness_score?: number | null
           end_time?: string | null
+          head_pose_alerts?: number | null
           id?: string
           is_active?: boolean | null
           max_severity?: Database["public"]["Enums"]["alert_severity"] | null
+          micro_sleep_count?: number | null
           start_time?: string
           total_alerts?: number | null
+          user_id?: string | null
         }
         Update: {
           average_ear?: number | null
           created_at?: string
+          drowsiness_score?: number | null
           end_time?: string | null
+          head_pose_alerts?: number | null
           id?: string
           is_active?: boolean | null
           max_severity?: Database["public"]["Enums"]["alert_severity"] | null
+          micro_sleep_count?: number | null
           start_time?: string
           total_alerts?: number | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      driver_preferences: {
+        Row: {
+          alert_duration: number | null
+          alert_volume: number | null
+          created_at: string
+          drowsy_frame_threshold: number | null
+          ear_threshold: number | null
+          eco_mode_enabled: boolean | null
+          id: string
+          mar_threshold: number | null
+          micro_sleep_threshold: number | null
+          privacy_mode_enabled: boolean | null
+          safety_mode_enabled: boolean | null
+          updated_at: string
+          user_id: string
+          vibration_enabled: boolean | null
+          voice_alerts_enabled: boolean | null
+        }
+        Insert: {
+          alert_duration?: number | null
+          alert_volume?: number | null
+          created_at?: string
+          drowsy_frame_threshold?: number | null
+          ear_threshold?: number | null
+          eco_mode_enabled?: boolean | null
+          id?: string
+          mar_threshold?: number | null
+          micro_sleep_threshold?: number | null
+          privacy_mode_enabled?: boolean | null
+          safety_mode_enabled?: boolean | null
+          updated_at?: string
+          user_id: string
+          vibration_enabled?: boolean | null
+          voice_alerts_enabled?: boolean | null
+        }
+        Update: {
+          alert_duration?: number | null
+          alert_volume?: number | null
+          created_at?: string
+          drowsy_frame_threshold?: number | null
+          ear_threshold?: number | null
+          eco_mode_enabled?: boolean | null
+          id?: string
+          mar_threshold?: number | null
+          micro_sleep_threshold?: number | null
+          privacy_mode_enabled?: boolean | null
+          safety_mode_enabled?: boolean | null
+          updated_at?: string
+          user_id?: string
+          vibration_enabled?: boolean | null
+          voice_alerts_enabled?: boolean | null
+        }
+        Relationships: []
+      }
+      fatigue_trends: {
+        Row: {
+          blink_rate: number | null
+          drowsiness_score: number
+          fatigue_level: string | null
+          head_pose_score: number | null
+          id: string
+          micro_sleep_count: number | null
+          recorded_at: string
+          session_id: string | null
+          user_id: string
+          yawn_frequency: number | null
+        }
+        Insert: {
+          blink_rate?: number | null
+          drowsiness_score: number
+          fatigue_level?: string | null
+          head_pose_score?: number | null
+          id?: string
+          micro_sleep_count?: number | null
+          recorded_at?: string
+          session_id?: string | null
+          user_id: string
+          yawn_frequency?: number | null
+        }
+        Update: {
+          blink_rate?: number | null
+          drowsiness_score?: number
+          fatigue_level?: string | null
+          head_pose_score?: number | null
+          id?: string
+          micro_sleep_count?: number | null
+          recorded_at?: string
+          session_id?: string | null
+          user_id?: string
+          yawn_frequency?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fatigue_trends_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "detection_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          created_at: string
+          full_name: string | null
+          id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          avatar_url?: string | null
+          created_at?: string
+          full_name?: string | null
+          id?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          avatar_url?: string | null
+          created_at?: string
+          full_name?: string | null
+          id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      wellness_insights: {
+        Row: {
+          created_at: string
+          id: string
+          insight_message: string
+          insight_type: string
+          recommendation: string | null
+          severity: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          insight_message: string
+          insight_type: string
+          recommendation?: string | null
+          severity?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          insight_message?: string
+          insight_type?: string
+          recommendation?: string | null
+          severity?: string | null
+          user_id?: string
         }
         Relationships: []
       }

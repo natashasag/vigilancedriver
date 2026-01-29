@@ -11,13 +11,17 @@ export interface DetectionState {
   status: 'normal' | 'drowsy' | 'yawning' | 'alert';
   consecutiveDrowsyFrames: number;
   lastBlinkTime: number;
+  microSleepCount: number;
+  headPoseScore: number;
+  blinkRate: number;
+  sessionStartTime: number | null;
 }
 
 const EAR_THRESHOLD = 0.25;
 const MAR_THRESHOLD = 0.6;
-const DROWSY_FRAME_THRESHOLD = 15; // ~2-3 seconds at 5-6 FPS
+const DROWSY_FRAME_THRESHOLD = 15;
+const MICRO_SLEEP_THRESHOLD = 5;
 
-// Calculate Eye Aspect Ratio (EAR)
 const calculateEAR = (eye: faceapi.Point[]): number => {
   if (eye.length < 6) return 1;
   
@@ -34,15 +38,13 @@ const calculateEAR = (eye: faceapi.Point[]): number => {
   return (vertical1 + vertical2) / (2.0 * horizontal);
 };
 
-// Calculate Mouth Aspect Ratio (MAR)
 const calculateMAR = (mouth: faceapi.Point[]): number => {
   if (mouth.length < 20) return 0;
   
-  // Using outer lip landmarks for mouth opening
-  const topLip = mouth[13]; // Top of upper lip
-  const bottomLip = mouth[19]; // Bottom of lower lip
-  const leftCorner = mouth[0]; // Left corner
-  const rightCorner = mouth[6]; // Right corner
+  const topLip = mouth[13];
+  const bottomLip = mouth[19];
+  const leftCorner = mouth[0];
+  const rightCorner = mouth[6];
   
   const vertical = Math.sqrt(
     Math.pow(topLip.x - bottomLip.x, 2) + Math.pow(topLip.y - bottomLip.y, 2)
@@ -54,7 +56,27 @@ const calculateMAR = (mouth: faceapi.Point[]): number => {
   return vertical / horizontal;
 };
 
-export const useFaceDetection = () => {
+const calculateHeadPoseScore = (detection: faceapi.WithFaceLandmarks<{ detection: faceapi.FaceDetection }, faceapi.FaceLandmarks68>): number => {
+  const landmarks = detection.landmarks;
+  const nose = landmarks.getNose();
+  const jaw = landmarks.getJawOutline();
+  
+  if (nose.length < 4 || jaw.length < 17) return 1.0;
+  
+  const noseTip = nose[3];
+  const jawLeft = jaw[0];
+  const jawRight = jaw[16];
+  
+  const faceCenterX = (jawLeft.x + jawRight.x) / 2;
+  const faceWidth = Math.abs(jawRight.x - jawLeft.x);
+  
+  const noseDeviation = Math.abs(noseTip.x - faceCenterX) / faceWidth;
+  const score = Math.max(0, 1 - noseDeviation * 2);
+  
+  return score;
+};
+
+export const useDriverMonitoring = () => {
   const [state, setState] = useState<DetectionState>({
     isModelLoaded: false,
     isDetecting: false,
@@ -65,6 +87,10 @@ export const useFaceDetection = () => {
     status: 'normal',
     consecutiveDrowsyFrames: 0,
     lastBlinkTime: Date.now(),
+    microSleepCount: 0,
+    headPoseScore: 1.0,
+    blinkRate: 0,
+    sessionStartTime: null,
   });
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -73,8 +99,9 @@ export const useFaceDetection = () => {
   const isDetectingRef = useRef(false);
   const prevEarRef = useRef(0.3);
   const blinkStateRef = useRef(false);
+  const microSleepFramesRef = useRef(0);
+  const blinkTimestampsRef = useRef<number[]>([]);
 
-  // Load face-api models
   useEffect(() => {
     const loadModels = async () => {
       const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model';
@@ -97,7 +124,14 @@ export const useFaceDetection = () => {
     videoRef.current = video;
     canvasRef.current = canvas;
     isDetectingRef.current = true;
-    setState(prev => ({ ...prev, isDetecting: true }));
+    blinkTimestampsRef.current = [];
+    microSleepFramesRef.current = 0;
+    
+    setState(prev => ({ 
+      ...prev, 
+      isDetecting: true,
+      sessionStartTime: Date.now(),
+    }));
 
     const detect = async () => {
       if (!isDetectingRef.current || !videoRef.current || !canvasRef.current) return;
@@ -116,8 +150,8 @@ export const useFaceDetection = () => {
         const rightEAR = calculateEAR(rightEye);
         const ear = (leftEAR + rightEAR) / 2;
         const mar = calculateMAR(mouth);
+        const headPoseScore = calculateHeadPoseScore(detections);
 
-        // Detect blinks
         const wasEyeOpen = prevEarRef.current > EAR_THRESHOLD;
         const isEyeClosed = ear < EAR_THRESHOLD;
         
@@ -125,11 +159,31 @@ export const useFaceDetection = () => {
           blinkStateRef.current = true;
         } else if (!isEyeClosed && blinkStateRef.current) {
           blinkStateRef.current = false;
+          const now = Date.now();
+          blinkTimestampsRef.current.push(now);
+          
+          blinkTimestampsRef.current = blinkTimestampsRef.current.filter(
+            t => now - t < 60000
+          );
+          
           setState(prev => ({ 
             ...prev, 
             blinkCount: prev.blinkCount + 1,
-            lastBlinkTime: Date.now()
+            lastBlinkTime: now,
+            blinkRate: blinkTimestampsRef.current.length,
           }));
+        }
+
+        if (isEyeClosed) {
+          microSleepFramesRef.current++;
+          if (microSleepFramesRef.current === MICRO_SLEEP_THRESHOLD) {
+            setState(prev => ({ 
+              ...prev, 
+              microSleepCount: prev.microSleepCount + 1 
+            }));
+          }
+        } else {
+          microSleepFramesRef.current = 0;
         }
 
         prevEarRef.current = ear;
@@ -139,13 +193,11 @@ export const useFaceDetection = () => {
           let consecutiveDrowsyFrames = prev.consecutiveDrowsyFrames;
           let yawnCount = prev.yawnCount;
 
-          // Check for yawning
           if (mar > MAR_THRESHOLD) {
             newStatus = 'yawning';
             yawnCount = prev.yawnCount + (prev.status !== 'yawning' ? 1 : 0);
           }
 
-          // Check for drowsiness (eyes closed)
           if (ear < EAR_THRESHOLD) {
             consecutiveDrowsyFrames++;
             if (consecutiveDrowsyFrames >= DROWSY_FRAME_THRESHOLD) {
@@ -157,6 +209,10 @@ export const useFaceDetection = () => {
             consecutiveDrowsyFrames = 0;
           }
 
+          if (headPoseScore < 0.5 && newStatus === 'normal') {
+            newStatus = 'drowsy';
+          }
+
           return {
             ...prev,
             earValue: ear,
@@ -164,10 +220,10 @@ export const useFaceDetection = () => {
             status: newStatus,
             consecutiveDrowsyFrames,
             yawnCount,
+            headPoseScore,
           };
         });
 
-        // Draw landmarks on canvas
         const displaySize = { width: videoRef.current.videoWidth, height: videoRef.current.videoHeight };
         faceapi.matchDimensions(canvasRef.current, displaySize);
         const resizedDetections = faceapi.resizeResults(detections, displaySize);
@@ -196,11 +252,15 @@ export const useFaceDetection = () => {
   }, []);
 
   const resetCounters = useCallback(() => {
+    blinkTimestampsRef.current = [];
+    microSleepFramesRef.current = 0;
     setState(prev => ({
       ...prev,
       blinkCount: 0,
       yawnCount: 0,
       consecutiveDrowsyFrames: 0,
+      microSleepCount: 0,
+      blinkRate: 0,
     }));
   }, []);
 
