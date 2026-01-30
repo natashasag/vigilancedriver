@@ -63,7 +63,7 @@ const Signup = () => {
         <div className="text-center">
           <div className="flex items-center justify-center gap-3 mb-4">
             <Eye className="w-10 h-10 text-primary" />
-            <h1 className="text-2xl font-bold text-foreground">DrowsyGuard</h1>
+            <h1 className="text-2xl font-bold text-foreground">Vigilance Driver</h1>
           </div>
           <h2 className="text-xl font-semibold text-foreground">Create Account</h2>
           <p className="text-muted-foreground text-sm mt-2">
@@ -174,7 +174,7 @@ const Signup = () => {
 
         {/* Footer */}
         <p className="text-center text-xs text-muted-foreground">
-          Driver Drowsiness Detection System — BSc Project 2026
+          Vigilance Driver — Driver Drowsiness Detection System
         </p>
       </div>
     </div>

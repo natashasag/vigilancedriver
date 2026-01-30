@@ -19,8 +19,8 @@ export interface DetectionState {
 
 const EAR_THRESHOLD = 0.25;
 const MAR_THRESHOLD = 0.6;
-const DROWSY_FRAME_THRESHOLD = 15;
-const MICRO_SLEEP_THRESHOLD = 5;
+const DROWSY_FRAME_THRESHOLD = 4; // ~2 seconds at typical frame rate (triggers alert after 2 sec of closed eyes)
+const MICRO_SLEEP_THRESHOLD = 3; // Faster micro-sleep detection
 
 const calculateEAR = (eye: faceapi.Point[]): number => {
   if (eye.length < 6) return 1;
@@ -202,7 +202,7 @@ export const useDriverMonitoring = () => {
             consecutiveDrowsyFrames++;
             if (consecutiveDrowsyFrames >= DROWSY_FRAME_THRESHOLD) {
               newStatus = 'alert';
-            } else if (consecutiveDrowsyFrames >= 5) {
+            } else if (consecutiveDrowsyFrames >= 2) {
               newStatus = 'drowsy';
             }
           } else {
