@@ -1,4 +1,4 @@
-import { Eye, Github, Heart, Shield, Zap } from 'lucide-react';
+import { Eye, Shield, Zap } from 'lucide-react';
 
 const Footer = () => {
   return (
@@ -9,10 +9,10 @@ const Footer = () => {
           <div className="md:col-span-2">
             <div className="flex items-center gap-2 mb-3">
               <Eye className="w-6 h-6 text-primary" />
-              <span className="font-bold text-lg text-foreground">DrowsyGuard</span>
+              <span className="font-bold text-lg text-foreground">Vigilance Driver</span>
             </div>
             <p className="text-sm text-muted-foreground mb-4">
-              AI-powered driver drowsiness detection system using advanced facial landmark 
+              Driver drowsiness detection system using advanced facial landmark 
               analysis and Eye Aspect Ratio (EAR) technology to keep drivers safe on the road.
             </p>
             <div className="flex items-center gap-4 text-muted-foreground">
@@ -54,16 +54,8 @@ const Footer = () => {
 
         {/* Bottom */}
         <div className="border-t border-border mt-8 pt-6">
-          <div className="flex flex-col md:flex-row items-center justify-between gap-4">
-            <p className="text-sm text-muted-foreground text-center md:text-left">
-              BSc Computer Science Final Year Project 2026
-            </p>
-            <p className="text-sm text-muted-foreground flex items-center gap-1">
-              Made with <Heart className="w-4 h-4 text-destructive fill-destructive" /> for Road Safety
-            </p>
-          </div>
-          <p className="text-xs text-muted-foreground text-center mt-4">
-            © 2026 Driver Drowsiness Detection System. All rights reserved.
+          <p className="text-xs text-muted-foreground text-center">
+            © 2026 Vigilance Driver - Driver Drowsiness Detection System. All rights reserved.
           </p>
         </div>
       </div>
